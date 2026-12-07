@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>電話注文受付フォーム｜株式会社 丸近</title>
+<style>
+  :root{
+    --ink:#1f2328; --sub:#5b6470; --line:#cfd5dc; --soft:#f4f6f8;
+    --accent:#1d4e89; --accent-soft:#e8eff8; --sum:#fff7e6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef1f4;color:var(--ink);
+    font-family:"BIZ UDPGothic","Yu Gothic UI","Meiryo",sans-serif;font-size:15px;line-height:1.5}
+  .wrap{max-width:860px;margin:24px auto 80px;padding:0 16px}
+  h1{font-size:22px;margin:0 0 4px}
+  .lead{color:var(--sub);margin:0 0 18px;font-size:13px}
+
+  /* ===== 入力画面 ===== */
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+  .card h2{font-size:14px;color:var(--accent);margin:0 0 10px;padding-bottom:6px;border-bottom:2px solid var(--accent-soft)}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 16px}
+  .grid.items{grid-template-columns:2.4fr .8fr 1.1fr 1.1fr .8fr}
+  .full{grid-column:1/-1}
+  label{display:block;font-size:12px;color:var(--sub);margin-bottom:3px}
+  input,textarea,select{width:100%;font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff}
+  input:focus,textarea:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  input.num{text-align:right}
+  input.auto{background:var(--soft)}
+  textarea{min-height:90px;resize:vertical}
+  .item-row{padding:10px 0;border-top:1px dashed var(--line)}
+  .item-row:first-of-type{border-top:none;padding-top:0}
+  .item-no{font-weight:bold;color:var(--accent);font-size:13px;margin-bottom:6px}
+  .total-box{background:var(--sum);border-color:#f0d9a8}
+  .total-box .big{font-size:22px;font-weight:bold}
+  .note{font-size:12px;color:var(--sub);margin-top:6px}
+  .bar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px;
+    display:flex;gap:10px;justify-content:flex-end;margin:0 -16px}
+  button{font:inherit;padding:10px 18px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:bold}
+  button:hover{filter:brightness(.96)}
+
+  /* ===== 印刷用（画面では非表示） ===== */
+  .sheet{display:none}
+
+  @media print{
+    @page{size:A4 portrait;margin:12mm 12mm 12mm 12mm}
+    body{background:#fff;font-size:10.5pt}
+    .wrap{display:none}
+    .sheet{display:block;color:#000}
+    .sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+  .sheet .head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:8px}
+  .sheet .head h1{font-size:17pt;letter-spacing:.3em;margin:0}
+  .sheet .head .co{font-size:9pt;text-align:right}
+  .sheet .to{font-size:9.5pt;margin-bottom:6px}
+  .sheet table{width:100%;border-collapse:collapse;table-layout:fixed}
+  .sheet th,.sheet td{border:1px solid #333;padding:4px 7px;vertical-align:middle;height:9.2mm}
+  .sheet th.grp{width:20mm;background:#e9edf2;font-size:10pt;text-align:center;writing-mode:horizontal-tb}
+  .sheet th.lbl{width:20mm;background:#f6f7f9;font-weight:normal;font-size:9pt;text-align:left}
+  .sheet td.v{font-size:11pt}
+  .sheet td.yen{text-align:right;font-variant-numeric:tabular-nums}
+  .sheet tbody.blk tr:first-child th,.sheet tbody.blk tr:first-child td{border-top:2px solid #000}
+  .sheet tbody.blk:last-of-type tr:last-child th,.sheet tbody.blk:last-of-type tr:last-child td{border-bottom:2px solid #000}
+  .sheet tr.total th,.sheet tr.total td{background:#fff3d6;font-weight:bold;font-size:13pt;height:12mm;border-top:2px solid #000;border-bottom:2px solid #000}
+  .sheet td.memo{height:30mm;vertical-align:top;white-space:pre-wrap;font-size:10pt}
+  .sheet .stamp{display:flex;justify-content:flex-end;gap:0;margin-top:10px}
+  .sheet .stamp div{width:22mm;border:1px solid #333;text-align:center;font-size:8.5pt}
+  .sheet .stamp div + div{border-left:none}
+  .sheet .stamp span{display:block;border-bottom:1px solid #333;padding:2px 0;background:#f6f7f9}
+  .sheet .stamp i{display:block;height:18mm}
+  .sheet .foot{font-size:8pt;color:#444;margin-top:6px}
+</style>
+</head>
+<body>
+
+<!-- ================= 入力画面 ================= -->
+<div class="wrap">
+  <h1>電話注文受付フォーム</h1>
+  <p class="lead">入力した内容はこのパソコンのブラウザに一時保存されます（閉じても消えません）。「経理部へ印刷」で A4 縦の報告書が出ます。</p>
+
+  <div class="card">
+    <h2>受付・出荷</h2>
+    <div class="grid">
+      <div><label for="uketsuke">受付日</label><input type="date" id="uketsuke"></div>
+      <div><label for="shukka">出荷日</label><input type="date" id="shukka"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>お客様</h2>
+    <div class="grid">
+      <div class="full"><label for="shimei">氏名</label><input id="shimei" placeholder="例）山田 太郎 様"></div>
+      <div class="full"><label for="jusho">住所</label><input id="jusho" placeholder="〒000-0000　都道府県から"></div>
+      <div><label for="tel1">連絡先①</label><input id="tel1" inputmode="tel" placeholder="電話番号"></div>
+      <div><label for="tel2">連絡先②</label><input id="tel2" inputmode="tel" placeholder="携帯・FAX など"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>ご注文商品（小計は税抜で入力 → 消費税は自動計算。手で直すこともできます）</h2>
+    <div id="items"></div>
+  </div>
+
+  <div class="card">
+    <h2>配送料・合計</h2>
+    <div class="grid">
+      <div><label for="soryo">配送料（税抜）</label><input id="soryo" class="num" inputmode="numeric"></div>
+      <div><label for="soryoTax">消費税（配送料・10%）</label><input id="soryoTax" class="num auto" inputmode="numeric"></div>
+    </div>
+    <div class="note">消費税は1円未満切り捨て。数字を手で入れた欄は自動計算を止めます（空にすると自動に戻ります）。</div>
+  </div>
+
+  <div class="card total-box">
+    <h2>合計（税込）</h2>
+    <div class="big" id="goukeiView">¥0</div>
+  </div>
+
+  <div class="card">
+    <h2>備考欄</h2>
+    <textarea id="biko" placeholder="着日指定・のし・支払方法など"></textarea>
+  </div>
+
+  <div class="bar">
+    <button type="button" id="clearBtn">入力をクリア</button>
+    <button type="button" class="primary" id="printBtn">🖨 経理部へ印刷</button>
+  </div>
+</div>
+
+<!-- ================= 印刷用（2段ひとくくり） ================= -->
+<div class="sheet" aria-hidden="true">
+  <div class="head">
+    <h1>電話注文受付票</h1>
+    <div class="co">株式会社 丸近　営業部<br>印刷日：<span data-p="printed"></span></div>
+  </div>
+  <div class="to">経理部　御中</div>
+
+  <table>
+    <colgroup><col style="width:20mm"><col style="width:20mm"><col><col style="width:20mm"><col></colgroup>
+
+    <tbody class="blk">
+      <tr><th class="grp" rowspan="2">日付</th><th class="lbl">受付日</th><td class="v" colspan="3" data-p="uketsuke"></td></tr>
+      <tr><th class="lbl">出荷日</th><td class="v" colspan="3" data-p="shukka"></td></tr>
+    </tbody>
+
+    <tbody class="blk">
+      <tr><th class="grp" rowspan="2">お客様</th><th class="lbl">氏名</th><td class="v" colspan="3" data-p="shimei"></td></tr>
+      <tr><th class="lbl">住所</th><td class="v" colspan="3" data-p="jusho"></td></tr>
+    </tbody>
+
+    <tbody class="blk">
+      <tr><th class="grp" rowspan="2">連絡先</th><th class="lbl">連絡先①</th><td class="v" colspan="3" data-p="tel1"></td></tr>
+      <tr><th class="lbl">連絡先②</th><td class="v" colspan="3" data-p="tel2"></td></tr>
+    </tbody>
+
+    <tbody class="blk" data-item="1">
+      <tr><th class="grp" rowspan="2">商品①</th><th class="lbl">商品名</th><td class="v" data-p="name1"></td><th class="lbl">数量</th><td class="v yen" data-p="qty1"></td></tr>
+      <tr><th class="lbl">小計</th><td class="v yen" data-p="sub1"></td><th class="lbl">消費税</th><td class="v yen" data-p="tax1"></td></tr>
+    </tbody>
+
+    <tbody class="blk" data-item="2">
+      <tr><th class="grp" rowspan="2">商品②</th><th class="lbl">商品名</th><td class="v" data-p="name2"></td><th class="lbl">数量</th><td class="v yen" data-p="qty2"></td></tr>
+      <tr><th class="lbl">小計</th><td class="v yen" data-p="sub2"></td><th class="lbl">消費税</th><td class="v yen" data-p="tax2"></td></tr>
+    </tbody>
+
+    <tbody class="blk" data-item="3">
+      <tr><th class="grp" rowspan="2">商品③</th><th class="lbl">商品名</th><td class="v" data-p="name3"></td><th class="lbl">数量</th><td class="v yen" data-p="qty3"></td></tr>
+      <tr><th class="lbl">小計</th><td class="v yen" data-p="sub3"></td><th class="lbl">消費税</th><td class="v yen" data-p="tax3"></td></tr>
+    </tbody>
+
+    <tbody class="blk">
+      <tr><th class="grp" rowspan="2">配送</th><th class="lbl">配送料</th><td class="v yen" colspan="3" data-p="soryo"></td></tr>
+      <tr><th class="lbl">消費税</th><td class="v yen" colspan="3" data-p="soryoTax"></td></tr>
+    </tbody>
+
+    <tbody>
+      <tr class="total"><th colspan="2">合計（税込）</th><td class="yen" colspan="3" data-p="goukei"></td></tr>
+      <tr><th class="grp">備考</th><td class="memo" colspan="4" data-p="biko"></td></tr>
+    </tbody>
+  </table>
+
+  <div class="stamp">
+    <div><span>受付</span><i></i></div>
+    <div><span>確認</span><i></i></div>
+    <div><span>経理</span><i></i></div>
+  </div>
+  <div class="foot">※ 小計・配送料は税抜。消費税は商品＝各行の税率、配送料＝10%、いずれも1円未満切り捨て。</div>
+</div>
+
+<script>
+(function(){
+  const KEY = 'maruchika-phone-order-v1';
+  const $ = id => document.getElementById(id);
+
+  // 商品3行を組み立てる
+  const itemsBox = $('items');
+  for (let i = 1; i <= 3; i++) {
+    const n = ['①','②','③'][i-1];
+    itemsBox.insertAdjacentHTML('beforeend', `
+      <div class="item-row">
+        <div class="item-no">商品${n}</div>
+        <div class="grid items">
+          <div><label for="name${i}">商品名${n}</label><input id="name${i}"></div>
+          <div><label for="qty${i}">数量${n}</label><input id="qty${i}" class="num" inputmode="numeric"></div>
+          <div><label for="sub${i}">小計${n}（税抜）</label><input id="sub${i}" class="num" inputmode="numeric"></div>
+          <div><label for="tax${i}">消費税${n}</label><input id="tax${i}" class="num auto" inputmode="numeric"></div>
+          <div><label for="rate${i}">税率</label>
+            <select id="rate${i}"><option value="8">8%</option><option value="10">10%</option></select></div>
+        </div>
+      </div>`);
+  }
+
+  const FIELDS = ['uketsuke','shukka','shimei','jusho','tel1','tel2',
+    'name1','qty1','sub1','tax1','rate1','name2','qty2','sub2','tax2','rate2',
+    'name3','qty3','sub3','tax3','rate3','soryo','soryoTax','biko'];
+  const TAX_FIELDS = ['tax1','tax2','tax3','soryoTax'];
+  const manual = {}; // 手入力された税欄
+
+  const num = v => {
+    const s = String(v ?? '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[,，円¥￥\s]/g, '');
+    const n = Number(s);
+    return s === '' || isNaN(n) ? null : n;
+  };
+  const yen = n => n === null ? '' : '¥' + Math.round(n).toLocaleString('ja-JP');
+
+  function recalc(){
+    for (let i = 1; i <= 3; i++) {
+      if (!manual['tax'+i]) {
+        const s = num($('sub'+i).value);
+        $('tax'+i).value = s === null ? '' : Math.floor(s * Number($('rate'+i).value) / 100);
+      }
+    }
+    if (!manual.soryoTax) {
+      const s = num($('soryo').value);
+      $('soryoTax').value = s === null ? '' : Math.floor(s * 0.10);
+    }
+    TAX_FIELDS.forEach(f => $(f).classList.toggle('auto', !manual[f]));
+    $('goukeiView').textContent = yen(total());
+  }
+
+  function total(){
+    let t = 0;
+    ['sub1','tax1','sub2','tax2','sub3','tax3','soryo','soryoTax'].forEach(f => { t += num($(f).value) || 0; });
+    return t;
+  }
+
+  function save(){
+    const data = { manual };
+    FIELDS.forEach(f => data[f] = $(f).value);
+    localStorage.setItem(KEY, JSON.stringify(data));
+  }
+
+  function load(){
+    let data = null;
+    try { data = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch(e) {}
+    if (data) {
+      FIELDS.forEach(f => { if (data[f] !== undefined) $(f).value = data[f]; });
+      Object.assign(manual, data.manual || {});
+    }
+    if (!$('uketsuke').value) $('uketsuke').value = today();
+  }
+
+  function today(){
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  const jpDate = v => {
+    if (!v) return '';
+    const [y,m,d] = v.split('-').map(Number);
+    const w = '日月火水木金土'[new Date(y, m-1, d).getDay()];
+    return `${y}年${m}月${d}日（${w}）`;
+  };
+
+  // 入力イベント
+  FIELDS.forEach(f => {
+    $(f).addEventListener('input', () => {
+      if (TAX_FIELDS.includes(f)) manual[f] = $(f).value.trim() !== '';
+      recalc(); save();
+    });
+    $(f).addEventListener('change', () => { recalc(); save(); });
+  });
+
+  // 印刷シートへ流し込み
+  function fillSheet(){
+    const P = (k, v) => document.querySelectorAll(`[data-p="${k}"]`).forEach(el => el.textContent = v);
+    P('printed', jpDate(today()));
+    P('uketsuke', jpDate($('uketsuke').value));
+    P('shukka', jpDate($('shukka').value));
+    ['shimei','jusho','tel1','tel2','biko'].forEach(f => P(f, $(f).value));
+    for (let i = 1; i <= 3; i++) {
+      P('name'+i, $('name'+i).value);
+      const q = $('qty'+i).value.trim();
+      P('qty'+i, q);
+      P('sub'+i, yen(num($('sub'+i).value)));
+      const t = num($('tax'+i).value);
+      P('tax'+i, t === null ? '' : yen(t) + `（${$('rate'+i).value}%）`);
+    }
+    P('soryo', yen(num($('soryo').value)));
+    P('soryoTax', yen(num($('soryoTax').value)));
+    P('goukei', yen(total()));
+  }
+
+  $('printBtn').addEventListener('click', () => { fillSheet(); window.print(); });
+  window.addEventListener('beforeprint', fillSheet);
+
+  $('clearBtn').addEventListener('click', () => {
+    if (!confirm('入力内容をすべて消します。よろしいですか？')) return;
+    FIELDS.forEach(f => { const el = $(f); el.value = el.tagName === 'SELECT' ? '8' : ''; });
+    Object.keys(manual).forEach(k => delete manual[k]);
+    $('uketsuke').value = today();
+    recalc(); save();
+  });
+
+  load(); recalc();
+})();
+</script>
+</body>
+</html>
