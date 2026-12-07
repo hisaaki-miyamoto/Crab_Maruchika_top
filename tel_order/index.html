@@ -71,6 +71,44 @@
   .sheet .stamp span{display:block;border-bottom:1px solid #333;padding:2px 0;background:#f6f7f9}
   .sheet .stamp i{display:block;height:18mm}
   .sheet .foot{font-size:8pt;color:#444;margin-top:6px}
+
+  /* ===== 現場票（2026-12-08 追加）=====
+     共有ドライブの「現場票アプリ」と同じ寸法（A4・6面）。左上の1面に刷る。
+     受付票とは別の紙として「現場票を印刷」ボタンで出す。画面には出さない */
+  .chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);padding:8px 0 0}
+  .chk input{width:auto;margin:0}
+  .gsheet{display:none;page:genba}
+  .gsheet.measure{display:block;position:absolute;left:-10000px;top:0}
+  @page genba{size:A4 portrait;margin:0}
+  .gpage{width:210mm;height:296mm;background:#fff;display:grid;overflow:hidden;
+    grid-template-columns:105mm 105mm;grid-template-rows:99mm 99mm 98mm}
+  .gslip{--f:2;position:relative;border:1px dashed #ccc;padding:7mm 6mm 6mm;display:flex;flex-direction:column;
+    overflow:hidden;color:#111;font-family:"Yu Gothic UI","Meiryo",sans-serif;line-height:normal}
+  .gslip.empty{border-color:#eee}
+  .g-top{display:flex;align-items:flex-start;gap:2mm}
+  .g-ship{font-size:calc(19pt * var(--f));font-weight:700;line-height:1.05;white-space:nowrap}
+  .g-note{flex:1;font-size:calc(9pt * var(--f));color:#333;line-height:1.2;word-break:break-all}
+  .g-carrier{font-size:calc(12pt * var(--f));font-weight:700;white-space:nowrap;margin-left:auto}
+  .g-mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:1.5mm;padding:2mm 0}
+  .g-item{display:flex;align-items:center;gap:2mm;line-height:1.15}
+  .g-cold{color:#c00;font-weight:700;border:calc(1.5pt * var(--f)) solid #c00;border-radius:50%;
+    width:calc(9mm * var(--f));height:calc(9mm * var(--f));display:inline-flex;align-items:center;
+    justify-content:center;font-size:calc(12pt * var(--f));flex:none}
+  .g-nm{font-weight:700;font-size:calc(18pt * var(--f));overflow-wrap:anywhere}
+  .g-qty{font-weight:700;font-size:calc(20pt * var(--f));white-space:nowrap;margin-left:auto}
+  .g-mid.n2 .g-nm{font-size:calc(15pt * var(--f))} .g-mid.n2 .g-qty{font-size:calc(17pt * var(--f))}
+  .g-mid.n3 .g-nm{font-size:calc(12pt * var(--f))} .g-mid.n3 .g-qty{font-size:calc(14pt * var(--f))}
+  .g-mid.n3 .g-cold{width:calc(7mm * var(--f));height:calc(7mm * var(--f));font-size:calc(9pt * var(--f))}
+  .g-bot{display:flex;align-items:flex-end;justify-content:space-between;gap:2mm;
+    font-size:calc(11pt * var(--f));line-height:1.1}
+  .g-shop{font-weight:700;white-space:nowrap}
+  .g-who{font-weight:700;font-size:calc(13pt * var(--f));flex:1;text-align:center;overflow-wrap:anywhere}
+  .g-odate{white-space:nowrap}
+  @media print{
+    body.mode-genba .sheet{display:none !important}
+    body.mode-genba .gsheet{display:block}
+    .gsheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
 </style>
 </head>
 <body>
@@ -78,13 +116,16 @@
 <!-- ================= 入力画面 ================= -->
 <div class="wrap">
   <h1>電話注文受付フォーム</h1>
-  <p class="lead">入力した内容はこのパソコンのブラウザに一時保存されます（閉じても消えません）。「経理部へ印刷」で A4 縦の報告書が出ます。</p>
+  <p class="lead">入力した内容はこのパソコンのブラウザに一時保存されます（閉じても消えません）。「経理部へ印刷」で A4 縦の報告書が、「現場票を印刷」で現場用の票（A4の左上）が、別々に出ます。</p>
 
   <div class="card">
     <h2>受付・出荷</h2>
     <div class="grid">
       <div><label for="uketsuke">受付日</label><input type="date" id="uketsuke"></div>
       <div><label for="shukka">出荷日</label><input type="date" id="shukka"></div>
+      <div><label for="haiso">配送業者（現場票にだけ出ます）</label>
+        <select id="haiso"><option value="">（選んでください）</option><option value="ヤマト運輸">ヤマト運輸</option><option value="佐川急便">佐川急便</option></select></div>
+      <div><label for="gnote">現場への連絡（現場票にだけ出ます）</label><input id="gnote" placeholder="例）12/12着・午前中"></div>
     </div>
   </div>
 
@@ -124,6 +165,7 @@
 
   <div class="bar">
     <button type="button" id="clearBtn">入力をクリア</button>
+    <button type="button" id="genbaBtn">🏭 現場票を印刷</button>
     <button type="button" class="primary" id="printBtn">🖨 経理部へ印刷</button>
   </div>
 </div>
@@ -188,6 +230,15 @@
   <div class="foot">※ 小計・配送料は税抜。消費税は商品＝各行の税率、配送料＝10%、いずれも1円未満切り捨て。</div>
 </div>
 
+<!-- ================= 現場票（A4・6面の左上に1枚） ================= -->
+<div class="gsheet" id="gsheet" aria-hidden="true">
+  <div class="gpage">
+    <div class="gslip" id="gslip1"></div>
+    <div class="gslip empty" id="gslip2"></div><div class="gslip empty"></div>
+    <div class="gslip empty"></div><div class="gslip empty"></div><div class="gslip empty"></div>
+  </div>
+</div>
+
 <script>
 (function(){
   const KEY = 'maruchika-phone-order-v1';
@@ -208,12 +259,19 @@
           <div><label for="rate${i}">税率</label>
             <select id="rate${i}"><option value="8">8%</option><option value="10">10%</option></select></div>
         </div>
+        <label class="chk"><input type="checkbox" id="cold${i}"> 冷凍品（現場票に赤丸「冷」を付ける）</label>
       </div>`);
   }
 
   const FIELDS = ['uketsuke','shukka','shimei','jusho','tel1','tel2',
     'name1','qty1','sub1','tax1','rate1','name2','qty2','sub2','tax2','rate2',
-    'name3','qty3','sub3','tax3','rate3','soryo','soryoTax','biko'];
+    'name3','qty3','sub3','tax3','rate3','soryo','soryoTax','biko','haiso','gnote'];
+  const COLDS = ['cold1','cold2','cold3'];
+  const coldManual = {}; // 手で付け外しした「冷」
+  // 商品名に「冷凍」があれば「冷」を自動で付ける（手で触った行はそのまま）
+  const autoCold = () => {
+    for (let i = 1; i <= 3; i++) if (!coldManual[i]) $('cold'+i).checked = /冷凍/.test($('name'+i).value);
+  };
   const TAX_FIELDS = ['tax1','tax2','tax3','soryoTax'];
   const manual = {}; // 手入力された税欄
 
@@ -246,8 +304,9 @@
   }
 
   function save(){
-    const data = { manual };
+    const data = { manual, coldManual };
     FIELDS.forEach(f => data[f] = $(f).value);
+    COLDS.forEach(f => data[f] = $(f).checked);
     localStorage.setItem(KEY, JSON.stringify(data));
   }
 
@@ -257,7 +316,10 @@
     if (data) {
       FIELDS.forEach(f => { if (data[f] !== undefined) $(f).value = data[f]; });
       Object.assign(manual, data.manual || {});
+      Object.assign(coldManual, data.coldManual || {});
+      COLDS.forEach(f => { if (typeof data[f] === 'boolean') $(f).checked = data[f]; });
     }
+    autoCold();
     if (!$('uketsuke').value) $('uketsuke').value = today();
   }
 
@@ -280,6 +342,8 @@
     });
     $(f).addEventListener('change', () => { recalc(); save(); });
   });
+  ['name1','name2','name3'].forEach(f => $(f).addEventListener('input', () => { autoCold(); save(); }));
+  COLDS.forEach((f, k) => $(f).addEventListener('change', () => { coldManual[k+1] = true; save(); }));
 
   // 印刷シートへ流し込み
   function fillSheet(){
@@ -301,12 +365,95 @@
     P('goukei', yen(total()));
   }
 
-  $('printBtn').addEventListener('click', () => { fillSheet(); window.print(); });
-  window.addEventListener('beforeprint', fillSheet);
+  // ===== 現場票 =====
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const md = v => { if (!v) return ''; const [, m, d] = v.split('-').map(Number); return `${m}/${d}`; };
+  // ［冷凍］（送料別）【限定】のような、中身が決まり文句だけのカッコ書きを落として短くする。
+  // 「（冷凍500g）」のように規格が混ざるカッコは残す（規格まで消さないため）
+  const LABEL = /^(冷凍|冷蔵|送料別|送料込|送料込み|送料無料|限定|数量限定|期間限定|冬季限定)$/;
+  const shortName = s => s.replace(/[［\[【（(]([^］\]】）)]*)[］\]】）)]/g, (m, inner) => LABEL.test(inner.trim()) ? '' : m)
+    .replace(/\s+/g, ' ').trim();
+  const CARRIER = {'ヤマト運輸':'ヤマト','佐川急便':'佐川'};
+
+  function genbaItems(){
+    const list = [];
+    for (let i = 1; i <= 3; i++) {
+      const n = $('name'+i).value.trim();
+      if (n) list.push({ name: shortName(n) || n, qty: $('qty'+i).value.trim(), cold: $('cold'+i).checked });
+    }
+    return list;
+  }
+
+  // 冷凍と冷凍以外が混ざる注文は、現場票アプリと同じく票を2枚に分ける（左上＝冷凍、右上＝それ以外）
+  function fillGenba(){
+    const all = genbaItems();
+    const cold = all.filter(it => it.cold), warm = all.filter(it => !it.cold);
+    const groups = cold.length && warm.length ? [cold, warm] : [all];
+    let fits = true;
+    [1, 2].forEach(k => {
+      const slip = $('gslip'+k);
+      if (groups[k-1]) { slip.classList.remove('empty'); if (!fillSlip(slip, groups[k-1], groups.length > 1 ? `${k}/2` : '')) fits = false; }
+      else { slip.classList.add('empty'); slip.innerHTML = ''; slip.style.removeProperty('--f'); }
+    });
+    return fits;
+  }
+
+  function fillSlip(slip, items, part){
+    const note = [part ? `分割${part}` : '', $('gnote').value].filter(Boolean).join('　');
+    slip.innerHTML =
+      `<div class="g-top"><div class="g-ship">${esc(md($('shukka').value))}</div>` +
+      `<div class="g-note">${esc(note)}</div>` +
+      `<div class="g-carrier">${esc(CARRIER[$('haiso').value] || '')}</div></div>` +
+      `<div class="g-mid n${Math.max(1, items.length)}">` +
+      items.map(it => `<div class="g-item">${it.cold ? '<span class="g-cold">冷</span>' : ''}` +
+        `<span class="g-nm">${esc(it.name)}</span><span class="g-qty">${it.qty ? '×' + esc(it.qty) : ''}</span></div>`).join('') +
+      `</div>` +
+      `<div class="g-bot"><span class="g-shop">TEL</span><span class="g-who">${esc($('shimei').value)}</span>` +
+      `<span class="g-odate">${esc(md($('uketsuke').value))}</span></div>`;
+    return autofit(slip);
+  }
+
+  // はみ出したら文字を少しずつ小さくする（現場票アプリと同じ：2から5%刻み、下限は45%）
+  function autofit(slip){
+    const g = $('gsheet');
+    const shown = getComputedStyle(g).display !== 'none';
+    if (!shown) g.classList.add('measure');
+    const base = 2;
+    let f = base;
+    slip.style.setProperty('--f', f);
+    const over = () => slip.scrollHeight > slip.clientHeight + 1 || slip.scrollWidth > slip.clientWidth + 1;
+    while (over() && f > base * 0.45) {
+      f = Math.max(base * 0.45, f - base * 0.05);
+      slip.style.setProperty('--f', f.toFixed(2));
+    }
+    const fits = !over();
+    g.classList.remove('measure');
+    return fits;   // いちばん小さくしても収まらない＝文字が欠ける
+  }
+
+  $('genbaBtn').addEventListener('click', () => {
+    const miss = [];
+    if (!genbaItems().length) { alert('商品名が入っていません。'); return; }
+    if (!$('shukka').value) miss.push('出荷日');
+    if (!$('haiso').value) miss.push('配送業者');
+    if (miss.length && !confirm(miss.join('・') + 'が空です。このまま現場票を印刷しますか？')) return;
+    if (!fillGenba()) {
+      alert('現場票に収まりきりません（文字が欠けます）。商品名・氏名・現場への連絡を短くしてください。');
+      return;
+    }
+    document.body.classList.add('mode-genba');
+    window.print();
+  });
+
+  $('printBtn').addEventListener('click', () => { document.body.classList.remove('mode-genba'); fillSheet(); window.print(); });
+  window.addEventListener('beforeprint', () => { fillSheet(); fillGenba(); });
+  window.addEventListener('afterprint', () => document.body.classList.remove('mode-genba'));
 
   $('clearBtn').addEventListener('click', () => {
     if (!confirm('入力内容をすべて消します。よろしいですか？')) return;
-    FIELDS.forEach(f => { const el = $(f); el.value = el.tagName === 'SELECT' ? '8' : ''; });
+    FIELDS.forEach(f => { const el = $(f); el.value = el.tagName === 'SELECT' ? (f === 'haiso' ? '' : '8') : ''; });
+    COLDS.forEach(f => $(f).checked = false);
+    Object.keys(coldManual).forEach(k => delete coldManual[k]);
     Object.keys(manual).forEach(k => delete manual[k]);
     $('uketsuke').value = today();
     recalc(); save();
