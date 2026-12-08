@@ -71,6 +71,13 @@
   .sheet .stamp span{display:block;border-bottom:1px solid #333;padding:2px 0;background:#f6f7f9}
   .sheet .stamp i{display:block;height:18mm}
   .sheet .foot{font-size:8pt;color:#444;margin-top:6px}
+  /* 書類の種別と受付種別（2026-12-08 現場の要望で追加）。受付種別は印刷後に該当へ手で丸を付ける */
+  .sheet .head h1 .kind{letter-spacing:.05em}
+  .sheet td.shubetsu{height:12mm;font-size:11pt;white-space:nowrap}
+  .sheet td.shubetsu .grp-k{display:inline-block;margin-right:7mm}
+  .sheet td.shubetsu .grp-k:last-child{margin-right:0}
+  .sheet td.shubetsu b{font-weight:bold}
+  .sheet td.shubetsu .opt{display:inline-block;padding:0 2.5mm}
 
   /* ===== 現場票（2026-12-08 追加）=====
      共有ドライブの「現場票アプリ」と同じ寸法（A4・6面）。左上の1面に刷る。
@@ -173,13 +180,17 @@
 <!-- ================= 印刷用（2段ひとくくり） ================= -->
 <div class="sheet" aria-hidden="true">
   <div class="head">
-    <h1>電話注文受付票</h1>
+    <h1>電話注文受付票<span class="kind">【納品書】</span></h1>
     <div class="co">株式会社 丸近　営業部<br>印刷日：<span data-p="printed"></span></div>
   </div>
   <div class="to">経理部　御中</div>
 
   <table>
     <colgroup><col style="width:20mm"><col style="width:20mm"><col><col style="width:20mm"><col></colgroup>
+
+    <tbody class="blk">
+      <tr><th class="grp">受付種別</th><td class="shubetsu" colspan="4"><span class="grp-k"><b>電話/FAX：</b><span class="opt">代引き</span>・<span class="opt">振込み</span></span><span class="grp-k"><b>通販：</b><span class="opt">代引き</span>・<span class="opt">振込み</span></span><span class="grp-k"><span class="opt">営業</span></span></td></tr>
+    </tbody>
 
     <tbody class="blk">
       <tr><th class="grp" rowspan="2">日付</th><th class="lbl">受付日</th><td class="v" colspan="3" data-p="uketsuke"></td></tr>
