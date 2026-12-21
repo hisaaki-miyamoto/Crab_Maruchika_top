@@ -40,6 +40,10 @@
   button{font:inherit;padding:10px 18px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
   button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:bold}
   button:hover{filter:brightness(.96)}
+  .rec-msg{margin:0 auto 0 0;padding:8px 12px;border-radius:8px;font-size:13px;display:none;align-self:center;flex:1 1 auto;min-width:0}
+  .bar button{white-space:nowrap;flex:0 0 auto}
+  .rec-msg.ok{display:block;background:#eef7ee;color:#2d6a2d;border:1px solid #b9dcb9}
+  .rec-msg.ng{display:block;background:#fdecec;color:#b00020;border:2px solid #b00020;font-size:15px;font-weight:bold}
 
   /* ===== 印刷用（画面では非表示） ===== */
   .sheet{display:none}
@@ -123,7 +127,7 @@
 <!-- ================= 入力画面 ================= -->
 <div class="wrap">
   <h1>電話注文受付フォーム</h1>
-  <p class="lead">入力した内容はこのパソコンのブラウザに一時保存されます（閉じても消えません）。「経理部へ印刷」で A4 縦の報告書が、「現場票を印刷」で現場用の票（A4の左上）が、別々に出ます。</p>
+  <p class="lead">入力した内容はこのパソコンのブラウザに一時保存されます（閉じても消えません）。「経理部へ印刷」で A4 縦の報告書が、「現場票を印刷」で現場用の票（A4の左上）が、別々に出ます。印刷ボタンを押すと、出荷件数の集計のために注文の要点（氏名・出荷日・配送業者・商品・合計）も社内の記録に残ります。</p>
 
   <div class="card">
     <h2>受付・出荷</h2>
@@ -171,6 +175,7 @@
   </div>
 
   <div class="bar">
+    <div class="rec-msg" id="recMsg" role="status" aria-live="polite"></div>
     <button type="button" id="clearBtn">入力をクリア</button>
     <button type="button" id="genbaBtn">🏭 現場票を印刷</button>
     <button type="button" class="primary" id="printBtn">🖨 経理部へ印刷</button>
@@ -452,11 +457,43 @@
       alert('現場票に収まりきりません（文字が欠けます）。商品名・氏名・現場への連絡を短くしてください。');
       return;
     }
+    record('genba');
     document.body.classList.add('mode-genba');
     window.print();
   });
 
-  $('printBtn').addEventListener('click', () => { document.body.classList.remove('mode-genba'); fillSheet(); window.print(); });
+  // ===== 記録（出荷件数の集計用）。印刷とは別に送り、失敗しても印刷は止めない =====
+  const REC_URL = 'https://maruchika-telorder-rec.sales-dept.workers.dev/rec';
+  function record(button){
+    let p;
+    try {
+      const items = [];
+      for (let i = 1; i <= 3; i++) {
+        const n = $('name'+i).value.trim();
+        if (n) items.push({ name: n, qty: $('qty'+i).value.trim(), cold: $('cold'+i).checked });
+      }
+      if (!$('shimei').value.trim() && !items.length) return;   // 空のフォームは送らない
+      const body = JSON.stringify({
+        shimei: $('shimei').value.trim(), uketsuke: $('uketsuke').value, shukka: $('shukka').value,
+        haiso: $('haiso').value, gnote: $('gnote').value.trim(), items, goukei: total(), button
+      });
+      const timeout = new Promise(res => setTimeout(() => res(false), 10000));
+      const send = fetch(REC_URL, { method: 'POST', body, keepalive: true, mode: 'cors',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' } }).then(r => r.ok).catch(() => false);
+      p = Promise.race([send, timeout]);
+    } catch (e) { p = Promise.resolve(false); }
+    p.then(showRec, () => showRec(false));
+  }
+  function showRec(ok){
+    const el = $('recMsg');
+    const d = new Date(), hm = d.getHours() + ':' + String(d.getMinutes()).padStart(2,'0');
+    el.className = 'rec-msg ' + (ok ? 'ok' : 'ng');
+    el.textContent = ok
+      ? `記録しました（${hm}）`
+      : `⚠ 記録に残せませんでした（${hm}）。印刷はそのまま使えます。少し待ってもう一度印刷ボタンを押すか、宮元さんに一言ください。`;
+  }
+
+  $('printBtn').addEventListener('click', () => { record('keiri'); document.body.classList.remove('mode-genba'); fillSheet(); window.print(); });
   window.addEventListener('beforeprint', () => { fillSheet(); fillGenba(); });
   window.addEventListener('afterprint', () => document.body.classList.remove('mode-genba'));
 
